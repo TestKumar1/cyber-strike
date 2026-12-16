@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER STRIKE — Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070a14;
+      color: #f8fafc;
+    }
+    .panel-card {
+      background: rgba(13, 18, 36, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .primary-btn {
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+      transition: filter 0.15s ease, transform 0.12s ease;
+    }
+    .primary-btn:hover { filter: brightness(1.08); }
+    .primary-btn:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- ADMIN PASSWORD LOCK SCREEN -->
+  <div id="lockOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#070a14] p-4">
+    <div class="panel-card w-full max-w-xs rounded-3xl p-6 text-center space-y-4">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h2 class="text-lg font-black text-white">Admin Lock</h2>
+        <p class="text-[11px] text-slate-400 mt-0.5">Enter password to access CYBER STRIKE Admin</p>
+      </div>
+      <input id="lockPassInput" type="password" placeholder="Enter Password (default: 1234)" class="w-full rounded-xl border border-white/15 bg-slate-900/90 px-3 py-2.5 text-center text-sm font-bold tracking-widest text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+      <div id="lockError" class="hidden text-[11px] font-bold text-rose-400">Incorrect password!</div>
+      <button id="unlockBtn" type="button" class="primary-btn w-full rounded-xl py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">Unlock</button>
+    </div>
+  </div>
+
+  <!-- TOP NAVBAR -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#090d1c]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-black tracking-tight text-white">CYBER STRIKE ADMIN</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span id="connDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span id="connLabel">Local Demo Mode (Paste Firebase URL below)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="changePassBtn" type="button" title="Change Password" class="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10 transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Password</span>
+        </button>
+        <button id="lockBtn" type="button" title="Lock Panel" class="flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="syncNowBtn"  type="button" class="flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+        <button id="exportCsvBtn" type="button" class="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 pt-5 space-y-5">
+
+    <!-- FIREBASE CONNECTION BAR -->
+    <section class="panel-card rounded-2xl p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <label for="fbUrlInput" class="block text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+            Firebase Realtime Database URL
+          </label>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            Paste your Firebase RTDB URL (e.g. <code class="text-slate-300">https://your-app-default-rtdb.firebaseio.com</code>) to sync live stats &amp; ad codes with your APK.
+          </p>
+          <div class="mt-2 flex flex-col sm:flex-row gap-2">
+            <input id="fbUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="flex-1 rounded-xl border border-white/15 bg-slate-900/90 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+            <button id="saveFbBtn" type="button" class="primary-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white shrink-0">Connect &amp; Sync</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS KPI GRID -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="panel-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>Total Downloads</span>
+          <i data-lucide="download-cloud" class="w-4 h-4 text-cyan-400"></i>
+        </div>
+        <div id="kpiDownloads" class="mt-1.5 text-2xl font-black text-white tabular-nums">0</div>
+        <div class="mt-0.5 text-[10px] text-emerald-400 font-semibold">All-time installs</div>
+      </div>
+
+      <div class="panel-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>Active Players</span>
+          <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <div id="kpiActive" class="mt-1.5 text-2xl font-black text-emerald-300 tabular-nums">0</div>
+        <div class="mt-0.5 text-[10px] text-slate-400 font-semibold">Currently playing</div>
+      </div>
+
+      <div class="panel-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>New Downloads</span>
+          <i data-lucide="user-plus" class="w-4 h-4 text-sky-400"></i>
+        </div>
+        <div id="kpiNewDownloads" class="mt-1.5 text-2xl font-black text-white tabular-nums">0</div>
+        <div class="mt-0.5 text-[10px] text-sky-300 font-semibold">Today</div>
+      </div>
+
+      <div class="panel-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>New Players</span>
+          <i data-lucide="sparkles" class="w-4 h-4 text-fuchsia-400"></i>
+        </div>
+        <div id="kpiNewPlayers" class="mt-1.5 text-2xl font-black text-white tabular-nums">0</div>
+        <div class="mt-0.5 text-[10px] text-fuchsia-300 font-semibold">Today</div>
+      </div>
+
+      <div class="panel-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>Uninstalls (Deletes)</span>
+          <i data-lucide="trash-2" class="w-4 h-4 text-rose-400"></i>
+        </div>
+        <div class="mt-1.5 flex items-center gap-1.5">
+          <span id="kpiUninstalls" class="text-2xl font-black text-rose-300 tabular-nums">0</span>
+          <button id="editUninstallsBtn" type="button" title="Update from Play Console" class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-300 hover:bg-white/20">Edit</button>
+        </div>
+        <div class="mt-0.5 text-[10px] text-slate-400 font-semibold">From Play Console</div>
+      </div>
+
+      <div class="panel-card rounded-2xl p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+          <span>Ad Impressions</span>
+          <i data-lucide="tv" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div id="kpiAds" class="mt-1.5 text-2xl font-black text-amber-300 tabular-nums">0</div>
+        <div class="mt-0.5 text-[10px] text-slate-400 font-semibold">Rewarded: <span id="kpiRewarded" class="text-white">0</span></div>
+      </div>
+    </section>
+
+    <!-- CHART + REMOTE GAME CONTROLS -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="panel-card rounded-2xl p-4 lg:col-span-2">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-black text-white">7-Day Growth &amp; Ad Impressions</h2>
+          <span class="text-[11px] text-slate-400">Downloads vs Active Players vs Ads</span>
+        </div>
+        <div class="relative h-64">
+          <canvas id="analyticsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-black text-white mb-3">Remote Game Controls</h2>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Free Coins Reward Amount</label>
+              <input id="cfgFreeCoins" type="number" min="10" max="5000" value="100" class="mt-1 w-full rounded-xl border border-white/15 bg-slate-900/90 px-3 py-2 text-xs font-bold text-amber-300 focus:border-cyan-400 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400">WhatsApp Share Message</label>
+              <textarea id="cfgShareMsg" rows="2" class="mt-1 w-full rounded-xl border border-white/15 bg-slate-900/90 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+              <div>
+                <div class="font-bold text-white">Maintenance Mode</div>
+                <div class="text-[10px] text-slate-400">Pause game for all players</div>
+              </div>
+              <button id="cfgMaintBtn" type="button" class="rounded-lg px-3 py-1 text-[11px] font-black transition"></button>
+            </div>
+          </div>
+        </div>
+
+        <button id="saveConfigBtn" type="button" class="primary-btn w-full rounded-xl py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">
+          Save &amp; Push to Game
+        </button>
+      </div>
+    </section>
+
+    <!-- AD NETWORK CODE PASTE MANAGER -->
+    <section class="panel-card rounded-2xl p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-sm font-black text-white">Ad Network Code Manager (AdMob / AdSense / Custom HTML)</h2>
+          <p class="text-[11px] text-slate-400">Paste your Ad Network banner HTML/script or Ad Unit ID below. Toggle any slot ON/OFF and click Save.</p>
+        </div>
+        <button id="saveAdsBtn" type="button" class="primary-btn rounded-xl px-4 py-2 text-xs font-extrabold text-white shrink-0">
+          Save Ad Codes
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <!-- AD 1 -->
+        <div class="rounded-xl border border-white/10 bg-slate-900/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-amber-300">AD 1 — Top Banner (320x50)</span>
+            <button id="ad1Toggle" type="button" class="rounded-lg px-2.5 py-1 text-[10px] font-black"></button>
+          </div>
+          <textarea id="ad1Code" rows="3" placeholder="Paste AD 1 HTML / AdSense / AdMob code or Unit ID..." class="w-full rounded-xl border border-white/15 bg-slate-950/90 p-2.5 font-mono text-[11px] text-cyan-200 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"></textarea>
+        </div>
+
+        <!-- AD 2 -->
+        <div class="rounded-xl border border-white/10 bg-slate-900/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-amber-300">AD 2 — Bottom Banner (320x50)</span>
+            <button id="ad2Toggle" type="button" class="rounded-lg px-2.5 py-1 text-[10px] font-black"></button>
+          </div>
+          <textarea id="ad2Code" rows="3" placeholder="Paste AD 2 HTML / AdSense / AdMob code or Unit ID..." class="w-full rounded-xl border border-white/15 bg-slate-950/90 p-2.5 font-mono text-[11px] text-cyan-200 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"></textarea>
+        </div>
+
+        <!-- AD 3 -->
+        <div class="rounded-xl border border-white/10 bg-slate-900/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-amber-300">AD 3 — Game Over Banner</span>
+            <button id="ad3Toggle" type="button" class="rounded-lg px-2.5 py-1 text-[10px] font-black"></button>
+          </div>
+          <textarea id="ad3Code" rows="3" placeholder="Paste AD 3 Interstitial / Banner code or Unit ID..." class="w-full rounded-xl border border-white/15 bg-slate-950/90 p-2.5 font-mono text-[11px] text-cyan-200 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"></textarea>
+        </div>
+
+        <!-- REWARDED AD -->
+        <div class="rounded-xl border border-white/10 bg-slate-900/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-emerald-300">REWARDED AD — Free Coins / 2X / Revive</span>
+            <button id="rewardAdToggle" type="button" class="rounded-lg px-2.5 py-1 text-[10px] font-black"></button>
+          </div>
+          <textarea id="rewardAdCode" rows="3" placeholder="Paste Rewarded Ad Unit ID (e.g. ca-app-pub-xxx/yyy) or Script..." class="w-full rounded-xl border border-white/15 bg-slate-950/90 p-2.5 font-mono text-[11px] text-emerald-200 placeholder-slate-500 focus:border-cyan-400 focus:outline-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- UNINSTALLS EDIT MODAL -->
+  <div id="uninstallModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80">
+    <div class="panel-card w-full max-w-xs rounded-2xl p-5 space-y-3">
+      <h3 class="text-sm font-black text-white">Update Uninstalls Count</h3>
+      <p class="text-[11px] text-slate-400">Android does not notify an app when deleted; enter the uninstall count from Google Play Console.</p>
+      <input id="uninstallInput" type="number" min="0" class="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-bold text-white" />
+      <div class="flex gap-2">
+        <button id="cancelUninstallBtn" type="button" class="flex-1 rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-bold text-slate-300">Cancel</button>
+        <button id="saveUninstallBtn" type="button" class="primary-btn flex-1 rounded-xl py-2 text-xs font-extrabold text-white">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="passModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85">
+    <div class="panel-card w-full max-w-xs rounded-2xl p-5 space-y-3">
+      <h3 class="text-sm font-black text-white">Change Admin Password</h3>
+      <input id="newPassInput" type="password" placeholder="New Password (min 4 chars)" class="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-bold text-white" />
+      <div class="flex gap-2">
+        <button id="cancelPassBtn" type="button" class="flex-1 rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-bold text-slate-300">Cancel</button>
+        <button id="savePassBtn" type="button" class="primary-btn flex-1 rounded-xl py-2 text-xs font-extrabold text-white">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="adminToast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
+    <div id="adminToastText" class="rounded-full bg-slate-900 border border-cyan-400/50 px-4 py-1.5 text-xs font-extrabold text-cyan-300 shadow-xl"></div>
+  </div>
+
+  <script>
+    (() => {
+      if (window.lucide) window.lucide.createIcons();
+
+      const DEFAULT_STATS = {
+        totalDownloads: 1420,
+        activePlayers: 38,
+        newDownloads: 64,
+        newPlayers: 52,
+        uninstalls: 19,
+        bannerImpressions: 8940,
+        rewardedAds: 612
+      };
+
+      const DEFAULT_CONFIG = {
+        freeCoinsAmount: 100,
+        shareMessage: 'Playing CYBER STRIKE! Beat my high score!',
+        maintenanceMode: false,
+        ad1Enabled: true,
+        ad1Code: '',
+        ad2Enabled: true,
+        ad2Code: '',
+        ad3Enabled: true,
+        ad3Code: '',
+        rewardAdEnabled: true,
+        rewardAdCode: ''
+      };
+
+      const DEFAULT_FB_URL = 'https://cyber-strike-game-default-rtdb.asia-southeast1.firebasedatabase.app';
+      let fbUrl = DEFAULT_FB_URL;
+      try { fbUrl = localStorage.getItem('cs_admin_fb_url') || DEFAULT_FB_URL; } catch (e) {}
+
+      let stats = Object.assign({}, DEFAULT_STATS);
+      let config = Object.assign({}, DEFAULT_CONFIG);
+      try {
+        const s = localStorage.getItem('cs_admin_stats');
+        if (s) stats = Object.assign({}, DEFAULT_STATS, JSON.parse(s));
+        const c = localStorage.getItem('cyber_strike_remote_config');
+        if (c) config = Object.assign({}, DEFAULT_CONFIG, JSON.parse(c));
+      } catch (e) {}
+
+      // DOM Refs
+      const fbUrlInput = document.getElementById('fbUrlInput');
+      const saveFbBtn = document.getElementById('saveFbBtn');
+      const syncNowBtn = document.getElementById('syncNowBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const connDot = document.getElementById('connDot');
+      const connLabel = document.getElementById('connLabel');
+
+      const kpiDownloads = document.getElementById('kpiDownloads');
+      const kpiActive = document.getElementById('kpiActive');
+      const kpiNewDownloads = document.getElementById('kpiNewDownloads');
+      const kpiNewPlayers = document.getElementById('kpiNewPlayers');
+      const kpiUninstalls = document.getElementById('kpiUninstalls');
+      const kpiAds = document.getElementById('kpiAds');
+      const kpiRewarded = document.getElementById('kpiRewarded');
+
+      const cfgFreeCoins = document.getElementById('cfgFreeCoins');
+      const cfgShareMsg = document.getElementById('cfgShareMsg');
+      const cfgMaintBtn = document.getElementById('cfgMaintBtn');
+      const saveConfigBtn = document.getElementById('saveConfigBtn');
+      const saveAdsBtn = document.getElementById('saveAdsBtn');
+
+      const ad1Toggle = document.getElementById('ad1Toggle');
+      const ad1Code = document.getElementById('ad1Code');
+      const ad2Toggle = document.getElementById('ad2Toggle');
+      const ad2Code = document.getElementById('ad2Code');
+      const ad3Toggle = document.getElementById('ad3Toggle');
+      const ad3Code = document.getElementById('ad3Code');
+      const rewardAdToggle = document.getElementById('rewardAdToggle');
+      const rewardAdCode = document.getElementById('rewardAdCode');
+
+      const editUninstallsBtn = document.getElementById('editUninstallsBtn');
+      const uninstallModal = document.getElementById('uninstallModal');
+      const uninstallInput = document.getElementById('uninstallInput');
+      const cancelUninstallBtn = document.getElementById('cancelUninstallBtn');
+      const saveUninstallBtn = document.getElementById('saveUninstallBtn');
+
+      const adminToast = document.getElementById('adminToast');
+      const adminToastText = document.getElementById('adminToastText');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        adminToastText.textContent = msg;
+        adminToast.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { adminToast.style.opacity = '0'; }, 2200);
+      }
+
+      function cleanFbUrl(url) {
+        return url.trim().replace(/\/+$/, '');
+      }
+
+      function renderStats() {
+        kpiDownloads.textContent = (stats.totalDownloads || 0).toLocaleString();
+        kpiActive.textContent = (stats.activePlayers || 0).toLocaleString();
+        kpiNewDownloads.textContent = (stats.newDownloads || 0).toLocaleString();
+        kpiNewPlayers.textContent = (stats.newPlayers || 0).toLocaleString();
+        kpiUninstalls.textContent = (stats.uninstalls || 0).toLocaleString();
+        kpiAds.textContent = (stats.bannerImpressions || 0).toLocaleString();
+        kpiRewarded.textContent = (stats.rewardedAds || 0).toLocaleString();
+      }
+
+      function styleToggle(btn, on, onText = 'ENABLED', offText = 'DISABLED') {
+        btn.textContent = on ? onText : offText;
+        btn.className = on
+          ? 'rounded-lg px-2.5 py-1 text-[10px] font-black bg-emerald-500/20 border border-emerald-400/50 text-emerald-300'
+          : 'rounded-lg px-2.5 py-1 text-[10px] font-black bg-rose-500/20 border border-rose-400/50 text-rose-300';
+      }
+
+      function renderConfig() {
+        cfgFreeCoins.value = config.freeCoinsAmount || 100;
+        cfgShareMsg.value = config.shareMessage || '';
+        styleToggle(cfgMaintBtn, config.maintenanceMode, 'ON', 'OFF');
+
+        styleToggle(ad1Toggle, config.ad1Enabled);
+        ad1Code.value = config.ad1Code || '';
+        styleToggle(ad2Toggle, config.ad2Enabled);
+        ad2Code.value = config.ad2Code || '';
+        styleToggle(ad3Toggle, config.ad3Enabled);
+        ad3Code.value = config.ad3Code || '';
+        styleToggle(rewardAdToggle, config.rewardAdEnabled);
+        rewardAdCode.value = config.rewardAdCode || '';
+      }
+
+      // Chart.js
+      let chart = null;
+      function initChart() {
+        const ctx = document.getElementById('analyticsChart').getContext('2d');
+        chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+            datasets: [
+              {
+                label: 'New Downloads',
+                data: [32, 45, 39, 54, 61, 58, stats.newDownloads || 64],
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                tension: 0.35,
+                fill: true
+              },
+              {
+                label: 'Active Players',
+                data: [22, 29, 26, 34, 41, 35, stats.activePlayers || 38],
+                borderColor: '#34d399',
+                tension: 0.35
+              },
+              {
+                label: 'Ad Impressions (x10)',
+                data: [85, 110, 98, 130, 145, 140, Math.round((stats.bannerImpressions || 8940) / 60)],
+                borderColor: '#fbbf24',
+                tension: 0.35
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+              y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+          }
+        });
+      }
+
+      async function pullFromFirebase() {
+        if (!fbUrl) return;
+        try {
+          const [sRes, cRes] = await Promise.all([
+            fetch(`${fbUrl}/cyber_strike_stats.json`),
+            fetch(`${fbUrl}/cyber_strike_config.json`)
+          ]);
+          if (!sRes.ok) throw new Error('HTTP ' + sRes.status);
+          const sData = await sRes.json();
+          const cData = await cRes.json();
+          if (sData) stats = Object.assign({}, DEFAULT_STATS, sData);
+          if (cData) config = Object.assign({}, DEFAULT_CONFIG, cData);
+          connDot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+          connLabel.textContent = 'Connected to Firebase Live';
+          renderStats();
+          renderConfig();
+          if (chart) {
+            chart.data.datasets[0].data[6] = stats.newDownloads || 0;
+            chart.data.datasets[1].data[6] = stats.activePlayers || 0;
+            chart.update();
+          }
+          showToast('Synced with Firebase!');
+        } catch (err) {
+          connDot.className = 'h-2 w-2 rounded-full bg-rose-400';
+          connLabel.textContent = 'Firebase Connection Error (Check URL & Rules)';
+          showToast('Sync failed — check Firebase URL/rules');
+        }
+      }
+
+      async function pushConfig() {
+        config.freeCoinsAmount = Math.max(10, Number(cfgFreeCoins.value) || 100);
+        config.shareMessage = cfgShareMsg.value.trim() || DEFAULT_CONFIG.shareMessage;
+        config.ad1Code = ad1Code.value;
+        config.ad2Code = ad2Code.value;
+        config.ad3Code = ad3Code.value;
+        config.rewardAdCode = rewardAdCode.value;
+
+        try { localStorage.setItem('cyber_strike_remote_config', JSON.stringify(config)); } catch (e) {}
+
+        if (fbUrl) {
+          try {
+            const res = await fetch(`${fbUrl}/cyber_strike_config.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(config)
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            showToast('Saved & Pushed Live to Firebase!');
+            return;
+          } catch (e) {
+            showToast('Saved locally (Firebase push failed)');
+            return;
+          }
+        }
+        showToast('Saved locally! Add Firebase URL to push live.');
+      }
+
+      // Listeners
+      fbUrlInput.value = fbUrl;
+      saveFbBtn.addEventListener('click', () => {
+        fbUrl = cleanFbUrl(fbUrlInput.value);
+        try { localStorage.setItem('cs_admin_fb_url', fbUrl); } catch (e) {}
+        if (fbUrl) pullFromFirebase();
+        else {
+          connDot.className = 'h-2 w-2 rounded-full bg-amber-400';
+          connLabel.textContent = 'Local Demo Mode';
+        }
+      });
+      syncNowBtn.addEventListener('click', () => {
+        if (fbUrl) pullFromFirebase();
+        else showToast('Paste Firebase URL first to sync live');
+      });
+
+      cfgMaintBtn.addEventListener('click', () => { config.maintenanceMode = !config.maintenanceMode; renderConfig(); });
+      ad1Toggle.addEventListener('click', () => { config.ad1Enabled = !config.ad1Enabled; renderConfig(); });
+      ad2Toggle.addEventListener('click', () => { config.ad2Enabled = !config.ad2Enabled; renderConfig(); });
+      ad3Toggle.addEventListener('click', () => { config.ad3Enabled = !config.ad3Enabled; renderConfig(); });
+      rewardAdToggle.addEventListener('click', () => { config.rewardAdEnabled = !config.rewardAdEnabled; renderConfig(); });
+
+      saveConfigBtn.addEventListener('click', pushConfig);
+      saveAdsBtn.addEventListener('click', pushConfig);
+
+      editUninstallsBtn.addEventListener('click', () => {
+        uninstallInput.value = stats.uninstalls || 0;
+        uninstallModal.classList.remove('hidden');
+      });
+      cancelUninstallBtn.addEventListener('click', () => uninstallModal.classList.add('hidden'));
+      saveUninstallBtn.addEventListener('click', async () => {
+        stats.uninstalls = Math.max(0, Number(uninstallInput.value) || 0);
+        try { localStorage.setItem('cs_admin_stats', JSON.stringify(stats)); } catch (e) {}
+        uninstallModal.classList.add('hidden');
+        renderStats();
+        if (fbUrl) {
+          try {
+            await fetch(`${fbUrl}/cyber_strike_stats/uninstalls.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(stats.uninstalls)
+            });
+          } catch (e) {}
+        }
+        showToast('Uninstalls Updated!');
+      });
+
+      exportCsvBtn.addEventListener('click', () => {
+        const rows = [
+          ['Metric', 'Value'],
+          ['Total Downloads', stats.totalDownloads],
+          ['Active Players', stats.activePlayers],
+          ['New Downloads (Today)', stats.newDownloads],
+          ['New Players (Today)', stats.newPlayers],
+          ['Uninstalls', stats.uninstalls],
+          ['Banner Impressions', stats.bannerImpressions],
+          ['Rewarded Ads', stats.rewardedAds]
+        ];
+        const csv = rows.map((r) => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'cyber_strike_stats.csv';
+        a.click();
+      });
+
+      // Admin Password Lock Logic
+      const lockOverlay = document.getElementById('lockOverlay');
+      const lockPassInput = document.getElementById('lockPassInput');
+      const lockError = document.getElementById('lockError');
+      const unlockBtn = document.getElementById('unlockBtn');
+      const lockBtn = document.getElementById('lockBtn');
+      const changePassBtn = document.getElementById('changePassBtn');
+      const passModal = document.getElementById('passModal');
+      const newPassInput = document.getElementById('newPassInput');
+      const cancelPassBtn = document.getElementById('cancelPassBtn');
+      const savePassBtn = document.getElementById('savePassBtn');
+
+      let adminPass = '1234';
+      try { adminPass = localStorage.getItem('cs_admin_pass') || '1234'; } catch (e) {}
+
+      function tryUnlock() {
+        if (lockPassInput.value === adminPass) {
+          lockError.classList.add('hidden');
+          lockPassInput.value = '';
+          lockOverlay.classList.add('hidden');
+        } else {
+          lockError.classList.remove('hidden');
+        }
+      }
+      unlockBtn.addEventListener('click', tryUnlock);
+      lockPassInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+      lockBtn.addEventListener('click', () => {
+        lockError.classList.add('hidden');
+        lockOverlay.classList.remove('hidden');
+      });
+
+      changePassBtn.addEventListener('click', () => {
+        newPassInput.value = '';
+        passModal.classList.remove('hidden');
+      });
+      cancelPassBtn.addEventListener('click', () => passModal.classList.add('hidden'));
+      savePassBtn.addEventListener('click', async () => {
+        const val = newPassInput.value.trim();
+        if (val.length < 4) { showToast('Password must be at least 4 characters'); return; }
+        adminPass = val;
+        try { localStorage.setItem('cs_admin_pass', adminPass); } catch (e) {}
+        if (fbUrl) {
+          try {
+            await fetch(`${fbUrl}/cyber_strike_admin_pass.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(adminPass)
+            });
+          } catch (e) {}
+        }
+        passModal.classList.add('hidden');
+        showToast('Password Updated!');
+      });
+
+      window.onload = async () => {
+        if (fbUrl) {
+          try {
+            const pRes = await fetch(`${fbUrl}/cyber_strike_admin_pass.json`);
+            const pVal = await pRes.json();
+            if (pVal && typeof pVal === 'string') adminPass = pVal;
+          } catch (e) {}
+        }
+        renderStats();
+        renderConfig();
+        initChart();
+        if (fbUrl) pullFromFirebase();
+      };
+    })();
+  </script>
+</body>
+</html>
